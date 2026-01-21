@@ -1,15 +1,16 @@
 import { redirect } from "next/navigation";
-import { auth, signOut } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/server";
+import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session?.user) {
+  if (!user) {
     redirect("/login");
   }
 
@@ -20,18 +21,9 @@ export default async function DashboardLayout({
           <h1 className="text-xl font-semibold">Kundeportal</h1>
           <div className="flex items-center gap-4">
             <span className="text-sm text-muted-foreground">
-              {session.user.email}
+              {user.email}
             </span>
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/login" });
-              }}
-            >
-              <Button variant="outline" size="sm" type="submit">
-                Logg ut
-              </Button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </header>

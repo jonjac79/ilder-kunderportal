@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { getCustomerProjectsByEmail } from "@/lib/db";
 import Link from "next/link";
 import {
@@ -9,17 +9,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { signOut } from "@/lib/auth";
+import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function Home() {
-  const session = await auth();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session?.user) {
+  if (!user) {
     redirect("/login");
   }
 
-  const projects = await getCustomerProjectsByEmail(session.user.email!);
+  const projects = await getCustomerProjectsByEmail(user.email!);
 
   return (
     <div className="min-h-screen bg-background">
@@ -28,18 +28,9 @@ export default async function Home() {
           <h1 className="text-xl font-semibold">Kundeportal</h1>
           <div className="flex items-center gap-4">
             <span className="text-sm text-muted-foreground">
-              {session.user.email}
+              {user.email}
             </span>
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/login" });
-              }}
-            >
-              <Button variant="outline" size="sm" type="submit">
-                Logg ut
-              </Button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </header>

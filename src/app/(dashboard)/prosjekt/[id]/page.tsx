@@ -1,5 +1,5 @@
-import { notFound } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { getCustomerProjectById } from "@/lib/db";
 import { getProjectIssues, getTeamIssues, getProject } from "@/lib/linear";
 import { getCurrentMonthSummary } from "@/lib/busy";
@@ -38,13 +38,14 @@ function IssueCard({ issue }: { issue: LinearIssue }) {
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { id } = await params;
-  const session = await auth();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session?.user?.email) {
-    return null;
+  if (!user?.email) {
+    redirect("/login");
   }
 
-  const customerProject = await getCustomerProjectById(id, session.user.email);
+  const customerProject = await getCustomerProjectById(id, user.email);
 
   if (!customerProject) {
     notFound();

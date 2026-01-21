@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,15 +16,29 @@ import {
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setMessage(null);
+    setError(null);
 
-    await signIn("email", {
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.signInWithOtp({
       email,
-      callbackUrl: "/",
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setMessage("Sjekk e-posten din for innloggingslenke!");
+    }
 
     setIsLoading(false);
   };
@@ -52,6 +66,12 @@ export default function LoginPage() {
                 disabled={isLoading}
               />
             </div>
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
+            {message && (
+              <p className="text-sm text-green-600">{message}</p>
+            )}
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Sender..." : "Send innloggingslenke"}
             </Button>
